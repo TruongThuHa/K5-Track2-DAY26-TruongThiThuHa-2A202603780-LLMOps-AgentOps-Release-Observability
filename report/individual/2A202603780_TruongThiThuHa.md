@@ -14,10 +14,10 @@
 ## 2. CP1 — Trace agent ADK
 
 - Trace Example 1 (span tool), Example 2 (tên/tag/metadata), Example 3 (span từng agent), Example 4 (score), mỗi trace ghi trace id + ảnh hoặc link:
-  - Example 1 — span tool `say_hello`: ảnh `submission/evidence/cp1-ex1-tool-span.png`
-  - Example 2 — trace `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace`: ảnh `submission/evidence/cp1-ex2-named-trace.png`
-  - Example 3 — trace `research-pipeline`, span riêng `researcher` và `writer` + token: ảnh `submission/evidence/cp1-ex3-pipeline.png`. Kết quả chạy: `researcher` trả 2 gạch đầu dòng về Langfuse, `writer` tóm tắt đúng 2 ý đó thành một câu (truyền qua session state key `research_result`).
-  - Example 4 — trace `adk-request` id `e93a45db598cda00302eb60e8e58fe70`, score `user-feedback = 1` (NUMERIC, comment "The answer was helpful."): ảnh `submission/evidence/cp1-ex4-score.png`
+  - Example 1 — trace `8400c00793e555f472d9a27f7e754d8f`, span tool `say_hello` (output `greeting: Hello Langfuse 👋`): ảnh `submission/evidence/cp1-ex1-tool-span.jpg`
+  - Example 2 — trace `bb2ebf533b2c040f0ec81df9d3464254` tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace`: ảnh `submission/evidence/cp1-ex2-named-trace.jpg`
+  - Example 3 — trace `277a239bf659803443491336b534cda3` tên `research-pipeline` (tags `google-adk`, `multi-agent`, ~1k token), span riêng `researcher` và `writer` + token: ảnh `submission/evidence/cp1-ex3-pipeline.jpg`. Kết quả chạy: `researcher` trả 2 gạch đầu dòng về Langfuse, `writer` tóm tắt đúng 2 ý đó thành một câu (truyền qua session state key `research_result`).
+  - Example 4 — trace `adk-request` id `e93a45db598cda00302eb60e8e58fe70`, score `user-feedback = 1` (NUMERIC, comment "The answer was helpful."): ảnh `submission/evidence/cp1-ex4-score.jpg`
 - Vì sao Example 2 phải dùng `run_async()`: `propagate_attributes(...)` lưu tên trace, tags và metadata trong ngữ cảnh (OpenTelemetry context) của luồng đang chạy; mọi span sinh ra trong cùng ngữ cảnh sẽ tự mang các thuộc tính đó. `runner.run_async()` chạy agent ngay trong ngữ cảnh hiện tại nên span LLM/tool của Example 2 thừa hưởng tên `hello-agent-request`, tags và metadata (xem ảnh Example 2). `runner.run()` là bản đồng bộ: bên trong nó chạy agent ở một luồng khác, ngữ cảnh không đi theo sang luồng mới nên các span mất tên/tag/metadata.
 
 ## 3. CP2 — Release unit và baseline
@@ -33,7 +33,7 @@
 - Field yếu nhất và 2 trace minh họa: field yếu nhất là **`escalate`** (55%: 9/20 ticket sai). Prompt v1 chỉ ghi "escalate là true hoặc false", không có luật khi nào cần chuyển cấp nên model đoán cả hai chiều:
   - Trace `e337d9c9e8354dd6e7abb33a345eaf69` — ticket **T030** (màn hình vỡ, đơn 11.500.000 đồng): gold `P1, escalate=true`, output `P1, escalate=false` → bỏ sót ca cần chuyển cấp.
   - Trace `57d70ceff3ae96e11f01e77ae8a00ade` — ticket **T004** (máy lọc không khí bị nứt, 1.200.000 đồng): gold `P2, escalate=false`, output `P2, escalate=true` → chuyển cấp thừa.
-  - Ảnh Langfuse lọc Version = `v1-417e8368`: `submission/evidence/cp2-langfuse-filter-v1.png`; ảnh 2 trace: `cp2-trace-T030.png`, `cp2-trace-T004.png`.
+  - Ảnh Langfuse lọc Version = `v1-417e8368`: `submission/evidence/cp2-langfuse-filter-v1.jpg`; ảnh 2 trace: `cp2-trace-T030.jpg`, `cp2-trace-T004.jpg`.
 - Điều gì xảy ra khi sửa `v1.yaml` sau khi đã đăng ký, và vì sao như vậy là đúng: sửa temperature 0.2 → 0.3 rồi chạy `eval --label production` thì CLI dừng: "File release/bundles/v1.yaml đã bị sửa sau khi đăng ký: digest sha256:f749318531a3be89 khác sha256:417e8368e80dc27a trong registry. Version là bất biến…" (`submission/evidence/cp2-sua-v1-bi-chan.log`); sau đó tôi hoàn tác bằng `git checkout`. Đúng vì version phải bất biến: rollback về v1 phải khôi phục chính xác thứ đã chạy; nếu ai cũng sửa được v1 tại chỗ thì lặp lại đúng sự cố 23h của LogiX-VN (không biết production đang chạy gì). Muốn đổi thì tạo bundle mới (v2).
 
 ## 4. CP3 — Eval gate
@@ -60,7 +60,7 @@
   - `rel-08ac6b517c` — `release --judge-timeout 0.3` → INCONCLUSIVE (coverage 0,65 < 0,9 ở cả baseline và candidate) → **PAUSED**, production vẫn v1 (`submission/evidence/cp4-release-paused.log`).
   - `rel-c6ebd0dab9` — `release` → PASS (5/5 check đạt) → **PROMOTED**, production → v2 (`submission/evidence/cp4-release-promoted.log`).
 - Link PR có check `eval-gate` xanh: https://github.com/TruongThuHa/K5-Track2-DAY26-TruongThiThuHa-2A202603780-LLMOps-AgentOps-Release-Observability/pull/1 — check `eval-gate / gate (pull_request)` thành công; ảnh `submission/evidence/cp4-pr-green.png`.
-- So sánh trace v1 và v2 trên cùng một ticket (trace id): ticket **T030** — v1 `13ad57a44371117e25c041ef17f950e6` trả `escalate=false` (sai), v2 `145878dcf486ee1787aefba06b2bd61c` trả `escalate=true` (đúng, vì luật mới "P1 → escalate"). Ảnh `submission/evidence/cp4-compare-v1.png`, `cp4-compare-v2.png`.
+- So sánh trace v1 và v2 trên cùng một ticket (trace id): ticket **T030** — v1 `13ad57a44371117e25c041ef17f950e6` trả `escalate=false` (sai), v2 `145878dcf486ee1787aefba06b2bd61c` trả `escalate=true` (đúng, vì luật mới "P1 → escalate"). Ảnh `submission/evidence/cp4-compare-v1.jpg` (version `v1-417e8368`), `cp4-compare-v2.jpg` (version `cand-e2a088e4` = bundle v2 digest `sha256:e2a088e4ed3447c4` trong lần release `rel-c6ebd0dab9`).
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
@@ -74,7 +74,7 @@
 - **Thay đổi trong hotfix** (`diff` với v2, `submission/evidence/cp5-diff.log`): chỉ một trường pinned khác: `tools` — tham số của `lookup_order` đổi từ `order_id` thành `orderId`. Prompt, model, params giữ nguyên.
 - **Nguyên nhân gốc** và chuỗi bằng chứng: backend `lookup_order` vẫn yêu cầu tham số `order_id`; hotfix đổi tên trong tool schema thành `orderId` nên **mọi lần gọi tool tra đơn đều trả lỗi** `400 Bad Request: missing required parameter 'order_id'`. Không tra được trạng thái đơn thì model đoán mức ưu tiên, và mỗi lần lỗi tốn thêm thời gian.
   - Diff: `tools.parameters.order_id` → `orderId`.
-  - Trace (lọc Version `cand-35771e63` trên Langfuse): `7a27fc0961393c1e02c9d856aeb30fec` (T010) và `377a347b7c1e0c434c22452960c4df7e` (T048) có span tool `lookup_order` ở mức ERROR, priority sai, latency ~2 100 ms so với ~1 100 ms ở v2. Cả 11/11 ticket cần tra đơn đều lỗi tool (`rel-1cbf12ecc0-candidate.json`). Ảnh `submission/evidence/cp5-trace-1.png`, `cp5-trace-2.png`.
+  - Trace (lọc Version `cand-35771e63` trên Langfuse): `7a27fc0961393c1e02c9d856aeb30fec` (T010) và `377a347b7c1e0c434c22452960c4df7e` (T048) có span tool `lookup_order` ở mức ERROR với thông báo `400 Bad Request: missing required parameter 'order_id'`, priority sai, latency ~2 100 ms so với ~1 100 ms ở v2. Cả 11/11 ticket cần tra đơn đều lỗi tool (`rel-1cbf12ecc0-candidate.json`). Ảnh `submission/evidence/cp5-trace-1.jpg`, `cp5-trace-2.jpg`.
   - Check gate hỏng (`rel-1cbf12ecc0-gate.json`): `tool_error_rate = 1.00 > 0.05`, `score_drop = 0.0833 > 0.02` (priority 85% → 60%), `p95_latency_ratio = 1.8947 > 1.3`. `json_valid_rate 0.95` và `cost_ratio 1.0` vẫn đạt.
 - **Nếu policy chỉ có ngưỡng tuyệt đối**, lỗi này có bị bắt không? Có: `tool_error_rate = 100%` vượt xa ngưỡng tuyệt đối 5%, nên riêng ngưỡng tuyệt đối cũng chặn được. Nhưng nó chỉ bắt được **biểu hiện lỗi tool**; phần tụt chất lượng (priority 85% → 60%, score −8,3 điểm %) và độ trễ ×1,89 chỉ có check tương đối mới thấy. Và với kiểu lỗi không làm hỏng tool/JSON (ví dụ temperature 0.9 ở CP3: JSON 95%, lỗi tool 0%) thì ngưỡng tuyệt đối không bắt được.
 - **Override:** reason "Sales yêu cầu lên hotfix ngay trong tối nay dù gate FAIL", ticket `INC-2601`, tên `emergency-promotion-v1` (dòng `override-promoted` trong `release/audit_log.jsonl`). Override nên được kiểm soát: chỉ cho các đường có tên trong `allowed_overrides` của policy; bắt buộc lý do + mã sự cố (code đã raise `ValueError` nếu thiếu); ghi audit append-only; cần người thứ hai duyệt (không tự override bản của chính mình); giới hạn thời gian và kèm kế hoạch theo dõi + rollback ngay sau đó; báo cáo sau sự cố.
