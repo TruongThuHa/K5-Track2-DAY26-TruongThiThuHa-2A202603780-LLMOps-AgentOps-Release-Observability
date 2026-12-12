@@ -65,7 +65,7 @@
 ## 6. CP5 — Báo cáo sự cố hotfix
 
 - **Timeline** (giờ, sự kiện, release id):
-  - 20:08 — `make-fault` sinh `v3-hotfix.yaml` từ production v2, commit message của đồng nghiệp: "Đồng bộ naming camelCase theo Order API v2" (digest `sha256:35771e63f7ec7aa5`). PR #2 thêm file này → check `eval-gate` đỏ, không merge.
+  - 20:08 — `make-fault` sinh `v3-hotfix.yaml` từ production v2, commit message của đồng nghiệp: "Đồng bộ naming camelCase theo Order API v2" (digest `sha256:35771e63f7ec7aa5`). Mở PR #2 (`cp5-hotfix` → `main`), không merge.
   - 20:09:07 — `rel-1cbf12ecc0`: gate **FAIL** → **BLOCKED**, production vẫn v2.
   - 20:09 — điều tra: diff + report gate + trace (mục dưới).
   - 20:09:27 — `rel-a6f15ff628`: Sales ép lên → `--override emergency-promotion-v1 --ticket INC-2601` → **OVERRIDE-PROMOTED**, production = v3.
@@ -79,8 +79,11 @@
 - **Nếu policy chỉ có ngưỡng tuyệt đối**, lỗi này có bị bắt không? Có: `tool_error_rate = 100%` vượt xa ngưỡng tuyệt đối 5%, nên riêng ngưỡng tuyệt đối cũng chặn được. Nhưng nó chỉ bắt được **biểu hiện lỗi tool**; phần tụt chất lượng (priority 85% → 60%, score −8,3 điểm %) và độ trễ ×1,89 chỉ có check tương đối mới thấy. Và với kiểu lỗi không làm hỏng tool/JSON (ví dụ temperature 0.9 ở CP3: JSON 95%, lỗi tool 0%) thì ngưỡng tuyệt đối không bắt được.
 - **Override:** reason "Sales yêu cầu lên hotfix ngay trong tối nay dù gate FAIL", ticket `INC-2601`, tên `emergency-promotion-v1` (dòng `override-promoted` trong `release/audit_log.jsonl`). Override nên được kiểm soát: chỉ cho các đường có tên trong `allowed_overrides` của policy; bắt buộc lý do + mã sự cố (code đã raise `ValueError` nếu thiếu); ghi audit append-only; cần người thứ hai duyệt (không tự override bản của chính mình); giới hạn thời gian và kèm kế hoạch theo dõi + rollback ngay sau đó; báo cáo sau sự cố.
 - **Rollback:** `python src/run.py rollback --to-version 2 --reason "Regression sau override: tool lookup_order lỗi 100%, priority tụt 85% -> 60%" --ticket INC-2601` — mất **1,85 giây** (`time`, `submission/evidence/cp5-rollback.log`). Nhanh hơn rollback code vì chỉ dời nhãn `production` về version 2 đã có trong registry: không build, không deploy lại, không chạy eval; và vì version bất biến (digest khớp) nên chắc chắn quay về đúng bản đã chạy tốt. Chỉ cần: số version, lý do, mã ticket.
-- **Phòng ngừa:** (1) thêm test hợp đồng (contract test) so tool schema của bundle với backend trước khi chạy gate; (2) đổi tên tham số API phải đi kèm thay đổi backend và có giai đoạn chấp nhận cả hai tên; (3) override bắt buộc 2 người duyệt; (4) sau mỗi lần phát hành, theo dõi tự động `tool_error_rate` và p95 trên trace production theo version, vượt ngưỡng thì cảnh báo/rollback.
-- Link PR có check `eval-gate` đỏ: PR #2 `cp5-hotfix` — ảnh `submission/evidence/cp5-pr-red.png`
+- **Phòng ngừa:** (1) thêm test hợp đồng (contract test) so tool schema của bundle với backend trước khi chạy gate; (2) đổi tên tham số API phải đi kèm thay đổi backend và có giai đoạn chấp nhận cả hai tên; (3) override bắt buộc 2 người duyệt; (4) bật branch protection cho `main`: chỉ nhận thay đổi bundle qua PR có check `eval-gate` xanh (xem sự cố PR #2 bên dưới); (5) sau mỗi lần phát hành, theo dõi tự động `tool_error_rate` và p95 trên trace production theo version, vượt ngưỡng thì cảnh báo/rollback.
+- Link PR có check `eval-gate` đỏ: https://github.com/TruongThuHa/K5-Track2-DAY26-TruongThiThuHa-2A202603780-LLMOps-AgentOps-Release-Observability/pull/2
+  - Diễn biến thật: check `eval-gate / gate (pull_request)` của PR #2 lại **xanh**. Nguyên nhân: để chạy release/override/rollback, tôi đã commit `v3-hotfix.yaml` thẳng vào `main` và push `main` **trước** khi mở PR. Workflow chỉ chạy gate cho bundle mới/đổi so với `main` (`git diff origin/main...HEAD -- release/bundles/*.yaml`), nên với PR #2 nó không thấy bundle nào và in "PR không thêm/sửa bundle nào -> bỏ qua gate" → exit 0.
+  - Chạy lại gate cho đúng hotfix bằng `workflow_dispatch` trên nhánh `cp5-hotfix` với `candidate = release/bundles/v3-hotfix.yaml` → check **đỏ**, log `GATE (gate-v1): FAIL` (`tool_error_rate 1.0000`). Ảnh `submission/evidence/cp5-pr-red.png`.
+  - Bài học: gate trong CI chỉ chặn được những gì **đi qua PR**. Phải bật branch protection cho `main` (bắt buộc PR + check `eval-gate` xanh, cấm push thẳng), và workflow nên chạy gate cho mọi bundle khác production trong registry chứ không chỉ file mới trong diff.
 
 ## 7. Bonus (bỏ trống nếu không làm)
 
