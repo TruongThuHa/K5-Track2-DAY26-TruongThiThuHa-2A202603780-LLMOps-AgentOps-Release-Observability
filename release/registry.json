@@ -18,6 +18,15 @@
       "commit_message": "v2: thêm luật escalate (field yếu nhất ở CP2), luật P1/P2/P3 và một ví dụ; giữ model logix-mini, temperature 0.2",
       "created_at": "2026-12-12T13:05:54+00:00",
       "langfuse_version": 2
+    },
+    {
+      "version": 3,
+      "digest": "sha256:35771e63f7ec7aa5",
+      "bundle_path": "release/bundles/v3-hotfix.yaml",
+      "model": "logix-mini",
+      "commit_message": "Đồng bộ naming camelCase theo Order API v2",
+      "created_at": "2026-12-12T13:09:07+00:00",
+      "langfuse_version": 3
     }
   ],
   "labels": {
@@ -37,6 +46,20 @@
       "to": 2,
       "at": "2026-12-12T13:06:04+00:00",
       "reason": "gate PASS (rel-c6ebd0dab9)"
+    },
+    {
+      "label": "production",
+      "from": 2,
+      "to": 3,
+      "at": "2026-12-12T13:09:26+00:00",
+      "reason": "override emergency-promotion-v1: Sales yêu cầu lên hotfix ngay trong tối nay dù gate FAIL (INC-2601)"
+    },
+    {
+      "label": "production",
+      "from": 3,
+      "to": 2,
+      "at": "2026-12-12T13:09:37+00:00",
+      "reason": "rollback: Regression sau override: tool lookup_order lỗi 100%, priority tụt 85% -> 60% (INC-2601)"
     }
   ]
 }

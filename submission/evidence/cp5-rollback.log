@@ -1,0 +1,6 @@
+$ time python src/run.py rollback --to-version 2 --reason "Regression sau override: tool lookup_order lỗi 100%, priority tụt 85% -> 60%" --ticket INC-2601
+Đã rollback: production -> v2 (release rel-96fd12c6db)
+
+real	0m1.848s
+user	0m0.462s
+sys	0m0.060s

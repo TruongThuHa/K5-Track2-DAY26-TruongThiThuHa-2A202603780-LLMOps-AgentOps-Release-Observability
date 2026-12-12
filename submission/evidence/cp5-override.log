@@ -1,0 +1,5 @@
+$ python src/run.py release --candidate release/bundles/v3-hotfix.yaml --override emergency-promotion-v1 --reason "Sales yêu cầu lên hotfix ngay trong tối nay dù gate FAIL" --ticket INC-2601
+  - p95_latency_ratio = 1.8947 không đạt (<= 1.3)
+
+=> OVERRIDE-PROMOTED | release rel-a6f15ff628 | candidate v3 | production hiện tại: v3
+   evidence: {'baseline': 'submission/reports/rel-a6f15ff628-baseline.json', 'candidate': 'submission/reports/rel-a6f15ff628-candidate.json', 'gate': 'submission/reports/rel-a6f15ff628-gate.json'}
